@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 投诉数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.ComplaintMapper">
+
+    <!-- 投诉结果映射（关联用户名和回复人姓名） -->
+    <resultMap id="complaintResultMap" type="Complaint">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="targetId" column="target_id"/>
+        <result property="targetType" column="target_type"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="reply" column="reply"/>
+        <result property="replyUserId" column="reply_user_id"/>
+        <result property="replyTime" column="reply_time"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="replyUserName" column="reply_user_name"/>
+        <result property="targetName" column="target_name"/>
+    </resultMap>
+
+    <!-- 分页查询投诉列表（关联用户名和回复人姓名） -->
+    <select id="findList" resultMap="complaintResultMap">
+        SELECT c.*, u.username, u.real_name, ru.real_name AS reply_user_name, tu.real_name AS target_name
+        FROM complaint c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user ru ON c.reply_user_id = ru.id
+        LEFT JOIN sys_user tu ON c.target_id = tu.id
+        <where>
+            <if test="userId != null">
+                AND c.user_id = #{userId}
+            </if>
+            <if test="title != null and title != ''">
+                AND c.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+            <if test="targetType != null and targetType != ''">
+                AND c.target_type = #{targetType}
+            </if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 根据ID查询投诉详情 -->
+    <select id="findById" resultMap="complaintResultMap">
+        SELECT c.*, u.username, u.real_name, ru.real_name AS reply_user_name, tu.real_name AS target_name
+        FROM complaint c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user ru ON c.reply_user_id = ru.id
+        LEFT JOIN sys_user tu ON c.target_id = tu.id
+        WHERE c.id = #{id}
+    </select>
+
+    <!-- 新增投诉 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO complaint(user_id, target_id, target_type, title, content, status, create_time)
+        VALUES(#{userId}, #{targetId}, #{targetType}, #{title}, #{content}, 0, NOW())
+    </insert>
+
+    <!-- 更新投诉（回复/处理） -->
+    <update id="update">
+        UPDATE complaint
+        <set>
+            <if test="reply != null and reply != ''">reply = #{reply},</if>
+            <if test="replyUserId != null">reply_user_id = #{replyUserId},</if>
+            <if test="replyTime != null">reply_time = #{replyTime},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新投诉状态 -->
+    <update id="updateStatus">
+        UPDATE complaint SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 删除投诉 -->
+    <delete id="deleteById">
+        DELETE FROM complaint WHERE id = #{id}
+    </delete>
+</mapper>

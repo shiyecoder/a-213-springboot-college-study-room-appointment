@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 签到数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.CheckInMapper">
+
+    <!-- 签到结果映射（关联用户名、预约信息） -->
+    <resultMap id="checkInResultMap" type="CheckIn">
+        <id property="id" column="id"/>
+        <result property="reservationId" column="reservation_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="checkInTime" column="check_in_time"/>
+        <result property="checkOutTime" column="check_out_time"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="roomName" column="room_name"/>
+        <result property="seatNumber" column="seat_number"/>
+        <result property="reserveDate" column="reserve_date"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+    </resultMap>
+
+    <!-- 分页查询签到列表（关联用户、预约、自习室、座位信息） -->
+    <select id="findList" resultMap="checkInResultMap">
+        SELECT ci.*, u.username, u.real_name,
+               sr.room_name, s.seat_number,
+               r.reserve_date, r.start_time, r.end_time
+        FROM check_in ci
+        LEFT JOIN sys_user u ON ci.user_id = u.id
+        LEFT JOIN reservation r ON ci.reservation_id = r.id
+        LEFT JOIN study_room sr ON r.room_id = sr.id
+        LEFT JOIN seat s ON r.seat_id = s.id
+        <where>
+            <if test="userId != null">
+                AND ci.user_id = #{userId}
+            </if>
+            <if test="status != null">
+                AND ci.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(ci.check_in_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(ci.check_in_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY ci.create_time DESC
+    </select>
+
+    <!-- 根据ID查询签到详情 -->
+    <select id="findById" resultMap="checkInResultMap">
+        SELECT ci.*, u.username, u.real_name,
+               sr.room_name, s.seat_number,
+               r.reserve_date, r.start_time, r.end_time
+        FROM check_in ci
+        LEFT JOIN sys_user u ON ci.user_id = u.id
+        LEFT JOIN reservation r ON ci.reservation_id = r.id
+        LEFT JOIN study_room sr ON r.room_id = sr.id
+        LEFT JOIN seat s ON r.seat_id = s.id
+        WHERE ci.id = #{id}
+    </select>
+
+    <!-- 根据预约ID查询签到记录 -->
+    <select id="findByReservationId" resultMap="checkInResultMap">
+        SELECT ci.*, u.username, u.real_name,
+               sr.room_name, s.seat_number,
+               r.reserve_date, r.start_time, r.end_time
+        FROM check_in ci
+        LEFT JOIN sys_user u ON ci.user_id = u.id
+        LEFT JOIN reservation r ON ci.reservation_id = r.id
+        LEFT JOIN study_room sr ON r.room_id = sr.id
+        LEFT JOIN seat s ON r.seat_id = s.id
+        WHERE ci.reservation_id = #{reservationId}
+    </select>
+
+    <!-- 新增签到记录 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO check_in(reservation_id, user_id, check_in_time, check_out_time, status, create_time)
+        VALUES(#{reservationId}, #{userId}, #{checkInTime}, #{checkOutTime}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新签到记录 -->
+    <update id="update">
+        UPDATE check_in
+        <set>
+            <if test="checkInTime != null">check_in_time = #{checkInTime},</if>
+            <if test="checkOutTime != null">check_out_time = #{checkOutTime},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新签到状态 -->
+    <update id="updateStatus">
+        UPDATE check_in SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <!-- 统计各状态签到数量 -->
+    <select id="countByStatus" resultType="map">
+        SELECT status, COUNT(*) AS count
+        FROM check_in
+        GROUP BY status
+    </select>
+</mapper>

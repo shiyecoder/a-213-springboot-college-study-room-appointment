@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 角色数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.SysRoleMapper">
+
+    <!-- 查询角色列表（分页） -->
+    <select id="findList" resultType="SysRole">
+        SELECT * FROM sys_role ORDER BY id ASC
+    </select>
+
+    <!-- 查询所有角色（下拉选择） -->
+    <select id="findAll" resultType="SysRole">
+        SELECT * FROM sys_role WHERE status = 1 ORDER BY id ASC
+    </select>
+
+    <!-- 根据ID查询角色 -->
+    <select id="findById" resultType="SysRole">
+        SELECT * FROM sys_role WHERE id = #{id}
+    </select>
+
+    <!-- 新增角色 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role(role_name, role_code, description, status, create_time)
+        VALUES(#{roleName}, #{roleCode}, #{description}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新角色 -->
+    <update id="update">
+        UPDATE sys_role
+        <set>
+            <if test="roleName != null and roleName != ''">role_name = #{roleName},</if>
+            <if test="roleCode != null and roleCode != ''">role_code = #{roleCode},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除角色 -->
+    <delete id="deleteById">
+        DELETE FROM sys_role WHERE id = #{id}
+    </delete>
+</mapper>

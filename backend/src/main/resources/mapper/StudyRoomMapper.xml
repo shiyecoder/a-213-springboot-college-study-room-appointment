@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 自习室数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.StudyRoomMapper">
+
+    <!-- 分页查询自习室列表（支持多条件筛选） -->
+    <select id="findList" resultType="StudyRoom">
+        SELECT * FROM study_room
+        <where>
+            <if test="roomName != null and roomName != ''">
+                AND room_name LIKE CONCAT('%', #{roomName}, '%')
+            </if>
+            <if test="building != null and building != ''">
+                AND building LIKE CONCAT('%', #{building}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询所有自习室（下拉选择） -->
+    <select id="findAll" resultType="StudyRoom">
+        SELECT * FROM study_room WHERE status = 1 ORDER BY room_name ASC
+    </select>
+
+    <!-- 根据ID查询自习室 -->
+    <select id="findById" resultType="StudyRoom">
+        SELECT * FROM study_room WHERE id = #{id}
+    </select>
+
+    <!-- 新增自习室 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO study_room(room_name, building, floor, capacity, description, image, open_time, close_time, status, create_time, update_time)
+        VALUES(#{roomName}, #{building}, #{floor}, #{capacity}, #{description}, #{image}, #{openTime}, #{closeTime}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新自习室 -->
+    <update id="update">
+        UPDATE study_room
+        <set>
+            <if test="roomName != null and roomName != ''">room_name = #{roomName},</if>
+            <if test="building != null and building != ''">building = #{building},</if>
+            <if test="floor != null">floor = #{floor},</if>
+            <if test="capacity != null">capacity = #{capacity},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="image != null">image = #{image},</if>
+            <if test="openTime != null">open_time = #{openTime},</if>
+            <if test="closeTime != null">close_time = #{closeTime},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新自习室状态 -->
+    <update id="updateStatus">
+        UPDATE study_room SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 删除自习室 -->
+    <delete id="deleteById">
+        DELETE FROM study_room WHERE id = #{id}
+    </delete>
+
+    <!-- 统计自习室总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM study_room
+    </select>
+
+    <!-- 自习室使用率排名（按预约次数排序） -->
+    <select id="roomUsageRanking" resultType="map">
+        SELECT sr.room_name AS roomName, COUNT(r.id) AS reservationCount
+        FROM study_room sr
+        LEFT JOIN reservation r ON sr.id = r.room_id
+        GROUP BY sr.id, sr.room_name
+        ORDER BY reservationCount DESC
+        LIMIT 10
+    </select>
+</mapper>

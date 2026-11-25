@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 菜单数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.SysMenuMapper">
+
+    <!-- 查询所有菜单 -->
+    <select id="findAll" resultType="SysMenu">
+        SELECT * FROM sys_menu ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 根据角色ID查询菜单列表（通过角色菜单关联表） -->
+    <select id="findByRoleId" resultType="SysMenu">
+        SELECT m.*
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId}
+          AND m.status = 1
+          AND m.visible = 1
+        ORDER BY m.sort_order ASC, m.id ASC
+    </select>
+
+    <!-- 根据ID查询菜单 -->
+    <select id="findById" resultType="SysMenu">
+        SELECT * FROM sys_menu WHERE id = #{id}
+    </select>
+
+    <!-- 新增菜单 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_menu(menu_name, parent_id, path, component, icon, sort_order, visible, status, create_time)
+        VALUES(#{menuName}, #{parentId}, #{path}, #{component}, #{icon}, #{sortOrder}, #{visible}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新菜单 -->
+    <update id="update">
+        UPDATE sys_menu
+        <set>
+            <if test="menuName != null and menuName != ''">menu_name = #{menuName},</if>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="path != null">path = #{path},</if>
+            <if test="component != null">component = #{component},</if>
+            <if test="icon != null">icon = #{icon},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="visible != null">visible = #{visible},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除菜单 -->
+    <delete id="deleteById">
+        DELETE FROM sys_menu WHERE id = #{id}
+    </delete>
+
+    <!-- 统计子菜单数量 -->
+    <select id="countByParentId" resultType="int">
+        SELECT COUNT(*) FROM sys_menu WHERE parent_id = #{parentId}
+    </select>
+</mapper>

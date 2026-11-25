@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 座位数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.SeatMapper">
+
+    <!-- 座位结果映射（关联自习室名称） -->
+    <resultMap id="seatResultMap" type="Seat">
+        <id property="id" column="id"/>
+        <result property="roomId" column="room_id"/>
+        <result property="seatNumber" column="seat_number"/>
+        <result property="hasPower" column="has_power"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="roomName" column="room_name"/>
+    </resultMap>
+
+    <!-- 分页查询座位列表（关联自习室名称） -->
+    <select id="findList" resultMap="seatResultMap">
+        SELECT s.*, sr.room_name
+        FROM seat s
+        LEFT JOIN study_room sr ON s.room_id = sr.id
+        <where>
+            <if test="roomId != null">
+                AND s.room_id = #{roomId}
+            </if>
+            <if test="status != null">
+                AND s.status = #{status}
+            </if>
+        </where>
+        ORDER BY s.room_id ASC, s.seat_number ASC
+    </select>
+
+    <!-- 查询可用座位（排除已被预约的座位） -->
+    <select id="findAvailable" resultMap="seatResultMap">
+        SELECT s.*, sr.room_name
+        FROM seat s
+        LEFT JOIN study_room sr ON s.room_id = sr.id
+        WHERE s.room_id = #{roomId}
+          AND s.status = 1
+          AND s.id NOT IN (
+              SELECT r.seat_id FROM reservation r
+              WHERE r.room_id = #{roomId}
+                AND r.reserve_date = #{reserveDate}
+                AND r.status IN (0, 1)
+                AND r.start_time &lt; #{endTime}
+                AND r.end_time &gt; #{startTime}
+          )
+        ORDER BY s.seat_number ASC
+    </select>
+
+    <!-- 根据ID查询座位 -->
+    <select id="findById" resultMap="seatResultMap">
+        SELECT s.*, sr.room_name
+        FROM seat s
+        LEFT JOIN study_room sr ON s.room_id = sr.id
+        WHERE s.id = #{id}
+    </select>
+
+    <!-- 新增座位 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO seat(room_id, seat_number, has_power, status, create_time)
+        VALUES(#{roomId}, #{seatNumber}, #{hasPower}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新座位 -->
+    <update id="update">
+        UPDATE seat
+        <set>
+            <if test="roomId != null">room_id = #{roomId},</if>
+            <if test="seatNumber != null and seatNumber != ''">seat_number = #{seatNumber},</if>
+            <if test="hasPower != null">has_power = #{hasPower},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除座位 -->
+    <delete id="deleteById">
+        DELETE FROM seat WHERE id = #{id}
+    </delete>
+</mapper>

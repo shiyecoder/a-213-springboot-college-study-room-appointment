@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 留言数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.MessageMapper">
+
+    <!-- 留言结果映射（关联用户名和回复人姓名） -->
+    <resultMap id="messageResultMap" type="Message">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="reply" column="reply"/>
+        <result property="replyUserId" column="reply_user_id"/>
+        <result property="replyTime" column="reply_time"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="replyUserName" column="reply_user_name"/>
+    </resultMap>
+
+    <!-- 分页查询留言列表（关联用户名和回复人姓名） -->
+    <select id="findList" resultMap="messageResultMap">
+        SELECT m.*, u.username, u.real_name, ru.real_name AS reply_user_name
+        FROM message m
+        LEFT JOIN sys_user u ON m.user_id = u.id
+        LEFT JOIN sys_user ru ON m.reply_user_id = ru.id
+        <where>
+            <if test="userId != null">
+                AND m.user_id = #{userId}
+            </if>
+            <if test="title != null and title != ''">
+                AND m.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="status != null">
+                AND m.status = #{status}
+            </if>
+        </where>
+        ORDER BY m.create_time DESC
+    </select>
+
+    <!-- 根据ID查询留言详情 -->
+    <select id="findById" resultMap="messageResultMap">
+        SELECT m.*, u.username, u.real_name, ru.real_name AS reply_user_name
+        FROM message m
+        LEFT JOIN sys_user u ON m.user_id = u.id
+        LEFT JOIN sys_user ru ON m.reply_user_id = ru.id
+        WHERE m.id = #{id}
+    </select>
+
+    <!-- 新增留言 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO message(user_id, title, content, status, create_time)
+        VALUES(#{userId}, #{title}, #{content}, 0, NOW())
+    </insert>
+
+    <!-- 更新留言（回复） -->
+    <update id="update">
+        UPDATE message
+        <set>
+            <if test="reply != null and reply != ''">reply = #{reply},</if>
+            <if test="replyUserId != null">reply_user_id = #{replyUserId},</if>
+            <if test="replyTime != null">reply_time = #{replyTime},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除留言 -->
+    <delete id="deleteById">
+        DELETE FROM message WHERE id = #{id}
+    </delete>
+</mapper>

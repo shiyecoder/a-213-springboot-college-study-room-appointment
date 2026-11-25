@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 预约数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.ReservationMapper">
+
+    <!-- 预约结果映射（关联用户名、自习室名称、座位编号） -->
+    <resultMap id="reservationResultMap" type="Reservation">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="roomId" column="room_id"/>
+        <result property="seatId" column="seat_id"/>
+        <result property="reserveDate" column="reserve_date"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="roomName" column="room_name"/>
+        <result property="seatNumber" column="seat_number"/>
+    </resultMap>
+
+    <!-- 分页查询预约列表（支持多条件筛选，关联显示名称） -->
+    <select id="findList" resultMap="reservationResultMap">
+        SELECT r.*, u.username, u.real_name, sr.room_name, s.seat_number
+        FROM reservation r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        LEFT JOIN study_room sr ON r.room_id = sr.id
+        LEFT JOIN seat s ON r.seat_id = s.id
+        <where>
+            <if test="userId != null">
+                AND r.user_id = #{userId}
+            </if>
+            <if test="roomId != null">
+                AND r.room_id = #{roomId}
+            </if>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.reserve_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.reserve_date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- 根据ID查询预约详情 -->
+    <select id="findById" resultMap="reservationResultMap">
+        SELECT r.*, u.username, u.real_name, sr.room_name, s.seat_number
+        FROM reservation r
+        LEFT JOIN sys_user u ON r.user_id = u.id
+        LEFT JOIN study_room sr ON r.room_id = sr.id
+        LEFT JOIN seat s ON r.seat_id = s.id
+        WHERE r.id = #{id}
+    </select>
+
+    <!-- 新增预约 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO reservation(user_id, room_id, seat_id, reserve_date, start_time, end_time, status, remark, create_time, update_time)
+        VALUES(#{userId}, #{roomId}, #{seatId}, #{reserveDate}, #{startTime}, #{endTime}, #{status}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新预约 -->
+    <update id="update">
+        UPDATE reservation
+        <set>
+            <if test="roomId != null">room_id = #{roomId},</if>
+            <if test="seatId != null">seat_id = #{seatId},</if>
+            <if test="reserveDate != null">reserve_date = #{reserveDate},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新预约状态 -->
+    <update id="updateStatus">
+        UPDATE reservation SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 删除预约 -->
+    <delete id="deleteById">
+        DELETE FROM reservation WHERE id = #{id}
+    </delete>
+
+    <!-- 检查座位时间冲突（状态为待审核0或已通过1的预约才算冲突） -->
+    <select id="checkConflict" resultType="int">
+        SELECT COUNT(*) FROM reservation
+        WHERE seat_id = #{seatId}
+          AND reserve_date = #{reserveDate}
+          AND status IN (0, 1)
+          AND start_time &lt; #{endTime}
+          AND end_time &gt; #{startTime}
+          <if test="excludeId != null">
+              AND id != #{excludeId}
+          </if>
+    </select>
+
+    <!-- 统计预约总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM reservation
+    </select>
+
+    <!-- 统计今日预约数 -->
+    <select id="countToday" resultType="int">
+        SELECT COUNT(*) FROM reservation WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 统计最近7天每天的预约数 -->
+    <select id="countRecentDays" resultType="map">
+        SELECT DATE(create_time) AS date, COUNT(*) AS count
+        FROM reservation
+        WHERE create_time &gt;= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+    <!-- 统计各状态预约数量 -->
+    <select id="countByStatus" resultType="map">
+        SELECT status, COUNT(*) AS count
+        FROM reservation
+        GROUP BY status
+    </select>
+
+    <!-- 统计各时间段的预约热度 -->
+    <select id="timeSlotHeat" resultType="map">
+        SELECT start_time AS timeSlot, COUNT(*) AS count
+        FROM reservation
+        WHERE status IN (1, 4)
+        GROUP BY start_time
+        ORDER BY start_time ASC
+    </select>
+</mapper>

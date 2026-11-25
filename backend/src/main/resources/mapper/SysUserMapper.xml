@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 用户数据访问映射文件 -->
+<mapper namespace="com.studyroom.mapper.SysUserMapper">
+
+    <!-- 用户结果映射（关联角色名称） -->
+    <resultMap id="userResultMap" type="SysUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="realName" column="real_name"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="avatar" column="avatar"/>
+        <result property="gender" column="gender"/>
+        <result property="roleId" column="role_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="roleName" column="role_name"/>
+    </resultMap>
+
+    <!-- 根据用户名查询用户（登录验证） -->
+    <select id="findByUsername" resultMap="userResultMap">
+        SELECT u.*, r.role_name
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.username = #{username}
+    </select>
+
+    <!-- 根据ID查询用户 -->
+    <select id="findById" resultMap="userResultMap">
+        SELECT u.*, r.role_name
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+    </select>
+
+    <!-- 分页查询用户列表（支持多条件筛选） -->
+    <select id="findList" resultMap="userResultMap">
+        SELECT u.*, r.role_name
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        <where>
+            <if test="username != null and username != ''">
+                AND u.username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="realName != null and realName != ''">
+                AND u.real_name LIKE CONCAT('%', #{realName}, '%')
+            </if>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+            <if test="roleId != null">
+                AND u.role_id = #{roleId}
+            </if>
+        </where>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user(username, password, real_name, phone, email, avatar, gender, role_id, status, create_time, update_time)
+        VALUES(#{username}, #{password}, #{realName}, #{phone}, #{email}, #{avatar}, #{gender}, #{roleId}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新用户信息 -->
+    <update id="update">
+        UPDATE sys_user
+        <set>
+            <if test="username != null and username != ''">username = #{username},</if>
+            <if test="realName != null and realName != ''">real_name = #{realName},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="gender != null">gender = #{gender},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新用户状态 -->
+    <update id="updateStatus">
+        UPDATE sys_user SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新用户密码 -->
+    <update id="updatePassword">
+        UPDATE sys_user SET password = #{password}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="deleteById">
+        DELETE FROM sys_user WHERE id = #{id}
+    </delete>
+
+    <!-- 根据用户名和邮箱查询用户 -->
+    <select id="findByUsernameAndEmail" resultMap="userResultMap">
+        SELECT u.*, r.role_name
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.username = #{username} AND u.email = #{email}
+    </select>
+
+    <!-- 统计用户总数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM sys_user
+    </select>
+
+    <!-- 统计今日新增用户数 -->
+    <select id="countToday" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 统计最近7天每天的新增用户数 -->
+    <select id="countRecentDays" resultType="map">
+        SELECT DATE(create_time) AS date, COUNT(*) AS count
+        FROM sys_user
+        WHERE create_time >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+</mapper>
